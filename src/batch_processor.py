@@ -1,61 +1,58 @@
-"""Reusable functions for analysing synthetic batch records."""
+"""Data-processing functions matching the Excel workbook's column names."""
 
-def validate_batches(batches):
-    if not batches:
-        raise ValueError("At least one batch record is required.")
+REQUIRED_COLUMNS = {
+    "Batch_ID",
+    "Temperature_C",
+    "Pressure_bar",
+    "Agitation_RPM",
+    "Reaction_Time_hr",
+    "Catalyst_Loading_pct",
+    "Solvent_Quantity_kg",
+    "Cooling_Rate_C_per_min",
+    "Raw_Material_Purity_pct",
+    "Moisture_Content_pct",
+    "Batch_Yield_pct",
+    "Batch_Status",
+}
 
-    required = {"batch_id", "temperature", "agitation_rpm", "yield"}
-    for index, batch in enumerate(batches):
-        if not isinstance(batch, dict):
-            raise TypeError(f"Batch record {index} must be a dictionary.")
-        missing = required - batch.keys()
-        if missing:
-            raise ValueError(f"Batch record {index} is missing: {sorted(missing)}")
-        for key in ("temperature", "agitation_rpm", "yield"):
-            if not isinstance(batch[key], (int, float)):
-                raise TypeError(f"{key} in batch record {index} must be numeric.")
-        if batch["agitation_rpm"] < 0:
-            raise ValueError("Agitation speed cannot be negative.")
-        if not 0 <= batch["yield"] <= 100:
-            raise ValueError("Yield must be between 0 and 100.")
 
-def calculate_average_yield(batches):
-    validate_batches(batches)
-    total = 0
-    for batch in batches:
-        total = total + batch["yield"]
-    return total / len(batches)
+def validate_batches(data):
+    """Validate that a pandas DataFrame has the expected columns and records."""
+    if data.empty:
+        raise ValueError("The batch dataset is empty.")
 
-def find_low_yield_batches(batches, threshold):
-    validate_batches(batches)
-    selected = []
-    for batch in batches:
-        if batch["yield"] < threshold:
-            selected.append(batch)
-    return selected
+    missing = REQUIRED_COLUMNS - set(data.columns)
+    if missing:
+        raise ValueError(f"Dataset is missing required columns: {sorted(missing)}")
 
-def find_batches_above_temperature(batches, threshold):
-    validate_batches(batches)
-    selected = []
-    for batch in batches:
-        if batch["temperature"] > threshold:
-            selected.append(batch)
-    return selected
 
-def find_highest_yield_batch(batches):
-    validate_batches(batches)
-    highest = batches[0]
-    for batch in batches:
-        if batch["yield"] > highest["yield"]:
-            highest = batch
-    return highest
+def calculate_average_yield(data):
+    validate_batches(data)
+    return float(data["Batch_Yield_pct"].mean())
 
-def summarise_batches(batches):
-    validate_batches(batches)
-    best = find_highest_yield_batch(batches)
+
+def find_low_yield_batches(data, threshold=80):
+    validate_batches(data)
+    return data.loc[data["Batch_Yield_pct"] < threshold].copy()
+
+
+def find_batches_above_temperature(data, threshold=85):
+    validate_batches(data)
+    return data.loc[data["Temperature_C"] > threshold].copy()
+
+
+def find_highest_yield_batch(data):
+    validate_batches(data)
+    row_index = data["Batch_Yield_pct"].idxmax()
+    return data.loc[row_index]
+
+
+def summarise_batches(data):
+    validate_batches(data)
     return {
-        "batch_count": len(batches),
-        "average_yield": calculate_average_yield(batches),
-        "highest_yield": best["yield"],
-        "highest_yield_batch_id": best["batch_id"],
+        "batch_count": int(len(data)),
+        "average_yield": calculate_average_yield(data),
+        "low_yield_count": int((data["Batch_Yield_pct"] < 80).sum()),
+        "high_yield_count": int((data["Batch_Yield_pct"] >= 90).sum()),
     }
+
