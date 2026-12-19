@@ -1,28 +1,34 @@
-# Day 2 – Multi-Batch Manufacturing Data Processor
+# Day 2 – Excel-integrated batch data processor
 
-A beginner-friendly Python project demonstrating lists, dictionaries, `for` loops, conditions, functions, and validation using synthetic batch records.
+This update reads the synthetic workbook created for training:
 
-## Features
-- Stores multiple batch records as a list of dictionaries.
-- Calculates average batch yield.
-- Filters batches below a yield threshold.
-- Filters batches above a temperature threshold.
-- Identifies the highest-yield batch.
-- Produces a summary and includes unit tests.
+`data/pharmaceutical_manufacturing_10000_synthetic_batches.xlsx`
+
+## Expected Excel columns
+
+`Batch_ID`, `Batch_Mass_kg`, `Temperature_C`, `Pressure_bar`, `Agitation_RPM`, `Reaction_Time_hr`, `Catalyst_Loading_pct`, `Solvent_Quantity_kg`, `Cooling_Rate_C_per_min`, `Raw_Material_Purity_pct`, `Moisture_Content_pct`, `Batch_Yield_pct`, `Batch_Status`.
+
+The processor checks for the columns it uses. The dataset is synthetic and must not be used for real manufacturing decisions.
+
+## Install dependencies
+
+```bash
+pip install -r requirements_day2.txt
+```
 
 ## Run
+
+Keep the Excel workbook in the `data` folder, then run:
+
 ```bash
 python main_day2.py
 ```
 
-## Run tests
+## Test
+
 ```bash
 python -m unittest discover -s tests -v
 ```
-
-## Data and limitations
-The sample records are synthetic and illustrative, not real plant data or validated process limits. This project performs descriptive calculations and threshold filtering; it does not establish causation between process parameters and yield and is not a validated process-monitoring system.
-
 ## Concepts
 - List: collection of batch records.
 - Dictionary: one batch represented by key-value pairs.
