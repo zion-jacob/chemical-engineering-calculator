@@ -1,44 +1,48 @@
 import unittest
+import pandas as pd
+
 from src.batch_processor import (
-    calculate_average_yield, find_low_yield_batches,
-    find_batches_above_temperature, find_highest_yield_batch,
+    calculate_average_yield,
+    find_low_yield_batches,
+    find_batches_above_temperature,
+    find_highest_yield_batch,
     summarise_batches,
 )
 
-SAMPLE = [
-    {"batch_id": "B001", "temperature": 75, "agitation_rpm": 120, "yield": 86},
-    {"batch_id": "B002", "temperature": 78, "agitation_rpm": 130, "yield": 91},
-    {"batch_id": "B003", "temperature": 82, "agitation_rpm": 150, "yield": 94},
-    {"batch_id": "B004", "temperature": 68, "agitation_rpm": 110, "yield": 79},
-    {"batch_id": "B005", "temperature": 80, "agitation_rpm": 140, "yield": 92},
-    {"batch_id": "B006", "temperature": 72, "agitation_rpm": 115, "yield": 83},
-]
+
+def sample_data():
+    return pd.DataFrame([
+        {"Batch_ID": "B001", "Temperature_C": 75, "Batch_Yield_pct": 86},
+        {"Batch_ID": "B002", "Temperature_C": 78, "Batch_Yield_pct": 91},
+        {"Batch_ID": "B003", "Temperature_C": 88, "Batch_Yield_pct": 94},
+        {"Batch_ID": "B004", "Temperature_C": 68, "Batch_Yield_pct": 79},
+    ])
+
 
 class TestBatchProcessor(unittest.TestCase):
-    def test_average(self):
-        self.assertAlmostEqual(calculate_average_yield(SAMPLE), 87.5)
+    def test_average_yield(self):
+        self.assertAlmostEqual(calculate_average_yield(sample_data()), 87.5)
 
-    def test_low_yield(self):
-        self.assertEqual(
-            [b["batch_id"] for b in find_low_yield_batches(SAMPLE, 85)],
-            ["B004", "B006"],
-        )
+    def test_low_yield_filter(self):
+        result = find_low_yield_batches(sample_data(), 80)
+        self.assertEqual(result["Batch_ID"].tolist(), ["B004"])
 
     def test_temperature_filter(self):
-        self.assertEqual(
-            [b["batch_id"] for b in find_batches_above_temperature(SAMPLE, 78)],
-            ["B003", "B005"],
-        )
+        result = find_batches_above_temperature(sample_data(), 80)
+        self.assertEqual(result["Batch_ID"].tolist(), ["B003"])
 
-    def test_highest_batch(self):
-        self.assertEqual(find_highest_yield_batch(SAMPLE)["batch_id"], "B003")
+    def test_highest_yield(self):
+        result = find_highest_yield_batch(sample_data())
+        self.assertEqual(result["Batch_ID"], "B003")
 
     def test_summary_count(self):
-        self.assertEqual(summarise_batches(SAMPLE)["batch_count"], 6)
+        result = summarise_batches(sample_data())
+        self.assertEqual(result["batch_count"], 4)
 
     def test_empty_data_rejected(self):
         with self.assertRaises(ValueError):
-            calculate_average_yield([])
+            calculate_average_yield(pd.DataFrame())
+
 
 if __name__ == "__main__":
     unittest.main()
